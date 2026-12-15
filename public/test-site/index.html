@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-mode="preview">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guest Parking Request | BYU Marriott School of Business</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/form.css">
+  <script defer src="assets/rules.js"></script>
+  <script defer src="assets/form.js"></script>
+</head>
+<body>
+  <main>
+    <img class="banner" src="assets/byu-campus.jpg" alt="BYU campus at the foot of the Wasatch Mountains" width="1920" height="942">
+    <header class="card">
+      <img class="wordmark" src="assets/byu-marriott.svg" width="170" height="32" alt="BYU Marriott School of Business">
+      <h1>Guest Parking Request</h1>
+      <p>Request up to three parking spaces for your visit to campus.</p>
+    </header>
+
+    <noscript><p class="card">Please enable JavaScript to check parking availability and submit this form.</p></noscript>
+    <form id="parking" method="post" action="/api/requests" novalidate>
+      <section class="card" aria-labelledby="guest-heading">
+        <div class="section-heading">
+          <h2 id="guest-heading">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1.5A5.5 5.5 0 0 1 10 14h4a5.5 5.5 0 0 1 5.5 5.5V21"/></svg>
+            Guest information
+          </h2>
+          <small><span class="star">*</span> Required</small>
+        </div>
+        <div class="grid">
+          <div>
+            <label for="name">Full name <span class="star" aria-hidden="true">*</span></label>
+            <input id="name" name="name" placeholder="Your full name" autocomplete="name" maxlength="120" required aria-describedby="name-error">
+            <p id="name-error" class="error"></p>
+          </div>
+          <div>
+            <label for="email">Email address <span class="star" aria-hidden="true">*</span></label>
+            <input id="email" name="email" type="email" inputmode="email" placeholder="you@example.com" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required aria-describedby="email-error">
+            <p id="email-error" class="error"></p>
+          </div>
+          <div class="wide">
+            <label for="company">Company <span class="optional">(optional)</span></label>
+            <input id="company" name="company" placeholder="Company name" autocomplete="organization" maxlength="160" aria-describedby="company-error">
+            <p id="company-error" class="error"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="parking-heading">
+        <div class="section-heading">
+          <h2 id="parking-heading">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 10 1.8-5A2.2 2.2 0 0 1 8.4 3.5h7.2A2.2 2.2 0 0 1 17.7 5l1.8 5M3 17.5V20a1 1 0 0 0 1 1h1.5a1 1 0 0 0 1-1v-2m11 0v2a1 1 0 0 0 1 1H20a1 1 0 0 0 1-1v-2.5M2 8.5l2.5 1.7m17.5-1.7-2.5 1.7"/><rect x="2.5" y="10" width="19" height="8" rx="2.5"/><path d="M6 14h1.5m9 0H18"/></svg>
+            Parking details
+          </h2>
+        </div>
+        <div class="grid">
+          <div>
+            <label for="department">Department <span class="star" aria-hidden="true">*</span></label>
+            <div class="control">
+              <select id="department" name="department" required aria-describedby="department-error">
+                <option value="">Select a department</option>
+                <option>BCC</option>
+                <option>Dean's Office</option>
+              </select>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+            <p id="department-error" class="error"></p>
+          </div>
+          <div>
+            <label for="date">Visit date <span class="star" aria-hidden="true">*</span></label>
+            <div class="control">
+              <input type="date" id="date" name="date" required max="9999-12-31" aria-describedby="date-error">
+              <svg class="calendar" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M7.5 2.5V7m9-4.5V7M3 10h18"/></svg>
+            </div>
+            <p id="date-error" class="error"></p>
+          </div>
+          <fieldset class="wide" aria-describedby="availability spaces-error">
+            <legend>Number of spaces <span class="star" aria-hidden="true">*</span></legend>
+            <div class="choices">
+              <label><input type="radio" name="spaces" value="1" required disabled>1 space</label>
+              <label><input type="radio" name="spaces" value="2" required disabled>2 spaces</label>
+              <label><input type="radio" name="spaces" value="3" required disabled>3 spaces</label>
+            </div>
+            <div class="availability">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.4"/></svg>
+              <span id="availability" aria-live="polite">Select a department and date to check availability.</span>
+              <button type="button" id="retry" hidden>Retry</button>
+            </div>
+            <p id="spaces-error" class="error"></p>
+          </fieldset>
+        </div>
+      </section>
+      <p class="error" id="problem" role="alert"></p>
+      <div class="actions">
+        <button class="primary" id="submit" type="submit" disabled>
+          <span>Submit request</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+        <button id="clear" type="button">Clear form</button>
+      </div>
+      <p class="preview-note">Preview only. Requests won’t be sent to BYU.</p>
+    </form>
+
+    <section class="card" id="result" hidden aria-labelledby="result-heading">
+      <h2 id="result-heading" tabindex="-1"></h2>
+      <p id="summary"></p>
+      <button type="button" id="again">Start another request</button>
+    </section>
+  </main>
+</body>
+</html>
