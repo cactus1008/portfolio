@@ -197,10 +197,7 @@ function submitToZoho(request) {
     Email: request.email,
     COBJ21CF4: request.company,
     COBJ21CF2: request.department,
-    COBJ21CF52: formattedDate,
-    COBJ21CF52hour: '12',
-    COBJ21CF52minute: '00',
-    COBJ21CF52ampm: 'AM',
+    COBJ21CF55: formattedDate,
     COBJ21CF53: String(request.spaces),
     COBJ21CF1: request.reason
   };
