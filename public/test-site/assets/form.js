@@ -1,7 +1,9 @@
+
 'use strict';
 
 const mode = document.documentElement.dataset.mode;
 const byId = id => document.getElementById(id);
+
 const form = byId('parking');
 const department = byId('department');
 const date = byId('date');
@@ -10,41 +12,63 @@ const availability = byId('availability');
 const submit = byId('submit');
 const problem = byId('problem');
 const retry = byId('retry');
-const previewUsed = new Map();
+
 let remaining = null;
-let checking;
 let submitting = false;
 
 function readForm() {
   const values = Object.fromEntries(new FormData(form));
-  values.spaces = Number(values.spaces);
-  values.name = values.name.trim();
-  values.email = values.email.trim();
-  values.company = values.company.trim() || null;
-  return values;
+
+  return {
+    name: (values.name || '').trim(),
+    email: (values.email || '').trim(),
+    company: (values.company || '').trim(),
+    department: values.department || '',
+    date: values.date || '',
+    spaces: Number(values.spaces),
+    reason: (values.reason || '').trim()
+  };
 }
 
 function showError(field, message = '') {
   byId(field + '-error').textContent = message;
-  const controls = field === 'spaces' ? choices : [byId(field)];
+
+  const controls = field === 'spaces'
+    ? choices
+    : [byId(field)];
+
   for (const control of controls) {
-    if (message) control.setAttribute('aria-invalid', 'true');
-    else control.removeAttribute('aria-invalid');
+    if (message) {
+      control.setAttribute('aria-invalid', 'true');
+    } else {
+      control.removeAttribute('aria-invalid');
+    }
   }
 }
 
 function showErrors(errors) {
-  for (const [field, message] of Object.entries(errors)) showError(field, message);
+  for (const [field, message] of Object.entries(errors)) {
+    showError(field, message);
+  }
+
   form.querySelector('[aria-invalid=true]:enabled')?.focus();
 }
 
 function updateChoices() {
   for (const input of choices) {
-    const unavailable = remaining === null || Number(input.value) > remaining;
+    const unavailable =
+      remaining === null ||
+      Number(input.value) > remaining;
+
     input.disabled = submitting || unavailable;
+
     if (unavailable) input.checked = false;
   }
-  submit.disabled = submitting || remaining === null || remaining === 0;
+
+  submit.disabled =
+    submitting ||
+    remaining === null ||
+    remaining === 0;
 }
 
 function setAvailability(count, message, state = '') {
@@ -52,143 +76,261 @@ function setAvailability(count, message, state = '') {
   availability.textContent = message;
   availability.parentElement.dataset.state = state;
   retry.hidden = state !== 'error';
+
   updateChoices();
 }
 
 function showCount(count) {
-  if (!Number.isSafeInteger(count) || count < 0) throw new Error('Invalid space count');
+  if (!Number.isSafeInteger(count) || count < 0) {
+    throw new Error('Invalid space count');
+  }
+
   if (count === 0) {
-    setAvailability(0, 'No spaces available. Please choose a different date.', 'full');
+    setAvailability(
+      0,
+      'No spaces available. Please choose a different date.',
+      'full'
+    );
   } else {
-    setAvailability(count, count + (count === 1 ? ' space' : ' spaces') + ' available for this date.', 'open');
+    setAvailability(
+      count,
+      count + (count === 1 ? ' space' : ' spaces') +
+      ' available for this date (simulated).',
+      'open'
+    );
   }
 }
 
-// Opening the HTML directly simulates reservations in this page only.
-// Only quantities are kept. No guest details leave the page in this mode.
-function preview(request, reserve = false) {
-  const key = request.department + '/' + request.date;
-  const used = previewUsed.get(key) || 0;
-  const available = ParkingRules.previewCapacity[request.department] - used;
-  if (!reserve || request.spaces > available) return { available };
-  previewUsed.set(key, used + request.spaces);
-  return { received: true };
-}
-
-async function checkAvailability() {
-  checking?.abort();
+// Temporary simulated availability.
+// Replace this with real Zoho availability later.
+function checkAvailability() {
   showError('spaces');
   problem.textContent = '';
   date.min = ParkingRules.today();
-  if (!department.value || !ParkingRules.validDate(date.value)) {
-    setAvailability(null, 'Select a department and date to check availability.');
+
+  if (!department.value ||
+      !ParkingRules.validDate(date.value)) {
+    setAvailability(
+      null,
+      'Select a department and date to check availability.'
+    );
     return;
   }
-  const { signal } = checking = new AbortController();
-  const query = { department: department.value, date: date.value };
-  setAvailability(null, 'Checking availability…');
+
   try {
-    if (mode === 'preview') {
-      showCount(preview(query).available);
-      return;
-    }
-    const response = await fetch('/api/availability?' + new URLSearchParams(query), { signal });
-    if (!response.ok) throw new Error('Unavailable');
-    const data = await response.json();
-    if (!signal.aborted) showCount(data.available);
-  } catch {
-    if (!signal.aborted) setAvailability(null, 'Couldn’t check availability.', 'error');
+    const count =
+      ParkingRules.previewCapacity[department.value];
+
+    showCount(count);
+  } catch (error) {
+    console.error(error);
+
+    setAvailability(
+      null,
+      'Couldn’t check availability.',
+      'error'
+    );
   }
 }
 
 function setSubmitting(busy) {
   submitting = busy;
-  for (const control of form.querySelectorAll('input:not([type=radio]), select, #clear')) {
+
+  for (const control of form.querySelectorAll(
+    'input:not([type=radio]), select, #clear'
+  )) {
     control.disabled = busy;
   }
-  submit.querySelector('span').textContent = busy ? 'Submitting…' : 'Submit request';
+
+  submit.querySelector('span').textContent =
+    busy ? 'Submitting…' : 'Submit request';
+
   updateChoices();
 }
 
 function resetForm() {
   form.reset();
-  for (const field of ['name', 'email', 'company', 'department', 'date', 'spaces']) showError(field);
+
+  for (const field of [
+    'name',
+    'email',
+    'company',
+    'department',
+    'date',
+    'spaces',
+    'reason'
+  ]) {
+    showError(field);
+  }
+
+  setSubmitting(false);
+
   byId('result').hidden = true;
   form.hidden = false;
+
   checkAvailability();
   byId('name').focus();
 }
 
-function showReceipt(request) {
-  const formatted = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' })
-    .format(new Date(request.date + 'T00:00:00Z'));
-  const summary = request.spaces + (request.spaces === 1 ? ' space' : ' spaces') +
-    ' for ' + request.department + ' on ' + formatted + '.';
-  const live = mode === 'live';
-  form.reset();
-  form.hidden = true;
-  byId('result-heading').textContent = live ? 'Request received' : 'Preview complete';
-  byId('summary').textContent = live
-    ? 'Thank you. We received your request for ' + summary
-    : 'You selected ' + summary + ' This was a preview. No request was sent to BYU.';
-  byId('result').hidden = false;
-  byId('result-heading').focus();
+// Transfer the custom form's data to Zoho.
+function submitToZoho(request) {
+  const zohoForm = byId(
+    'webform2349346000051156816'
+  );
+
+  if (!zohoForm) {
+    throw new Error('Zoho form not found.');
+  }
+
+  const formattedDate = new Intl.DateTimeFormat(
+    'en-US',
+    {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC'
+    }
+  ).format(new Date(request.date + 'T00:00:00Z'));
+
+  const fields = {
+    NAME: request.name,
+    Email: request.email,
+    COBJ21CF4: request.company,
+    COBJ21CF2: request.department,
+    COBJ21CF52: formattedDate,
+    COBJ21CF52hour: '12',
+    COBJ21CF52minute: '00',
+    COBJ21CF52ampm: 'AM',
+    COBJ21CF53: String(request.spaces),
+    COBJ21CF1: request.reason
+  };
+
+  for (const [name, value] of Object.entries(fields)) {
+    const field = zohoForm.elements.namedItem(name);
+
+    if (!field) {
+      throw new Error('Missing Zoho field: ' + name);
+    }
+
+    field.value = value;
+
+    if (field.value !== value) {
+      throw new Error('Could not populate Zoho field: ' + name);
+    }
+  }
+
+  const zohoSubmit = zohoForm.querySelector(
+    '[type="submit"]'
+  );
+
+  if (!zohoSubmit || zohoSubmit.disabled) {
+    throw new Error('Zoho submit button unavailable.');
+  }
+
+  // Reveal Zoho during testing so its validation
+  // and confirmation messages are visible.
+  byId('zoho-container').hidden = false;
+
+  // Trigger Zoho's own submission logic.
+  zohoSubmit.click();
 }
 
-form.addEventListener('submit', async event => {
+// Handle the custom website's Submit button.
+form.addEventListener('submit', event => {
   event.preventDefault();
+
   if (submitting || !remaining) return;
+
   const request = readForm();
   const errors = ParkingRules.validate(request);
+
   if (Object.keys(errors).length) {
     showErrors(errors);
     return;
   }
+
+  if (request.spaces > remaining) {
+    showError(
+      'spaces',
+      'Not enough spaces available.'
+    );
+    return;
+  }
+
   problem.textContent = '';
-  setSubmitting(true);
+
+  if (mode !== 'zoho-test') {
+    problem.textContent = 'Zoho test mode is not enabled.';
+    return;
+  }
+
   try {
-    let result;
-    if (mode === 'preview') {
-      result = preview(request, true);
-    } else {
-      const response = await fetch('/api/requests', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request)
-      });
-      if (![201, 409, 422].includes(response.status)) throw new Error('Request failed');
-      result = await response.json();
-    }
-    if (result.received === true) {
-      showReceipt(request);
-    } else if (result.errors) {
-      setSubmitting(false);
-      showErrors(result.errors);
-    } else {
-      showCount(result.available);
-      problem.textContent = 'Availability changed. Please review your selection.';
-    }
-  } catch {
-    problem.textContent = 'We couldn’t confirm your request. Please check with your host before trying again.';
-  } finally {
+    setSubmitting(true);
+
+    submitToZoho(request);
+
+    // This is not confirmation of a successful submission.
+    problem.textContent =
+      'Submission initiated. Check the Zoho response below.';
+
+  } catch (error) {
+    console.error('Zoho submission error:', error);
+
     setSubmitting(false);
+
+    problem.textContent =
+      'Unable to submit your parking request. ' +
+      error.message;
   }
 });
 
+// Recheck availability when department or date changes.
 for (const field of [department, date]) {
   field.addEventListener('change', () => {
-    showError(field.name, ParkingRules.validate(readForm())[field.name]);
+    showError(
+      field.name,
+      ParkingRules.validate(readForm())[field.name]
+    );
+
     checkAvailability();
   });
 }
-for (const field of [byId('name'), byId('email'), byId('company')]) {
+
+// Validate individual fields as the visitor fills them out.
+for (const field of [
+  byId('name'),
+  byId('email'),
+  byId('company'),
+  byId('reason')
+]) {
   field.addEventListener('blur', () => {
-    if (!submitting) showError(field.name, ParkingRules.validate(readForm())[field.name]);
+    if (!submitting) {
+      showError(
+        field.name,
+        ParkingRules.validate(readForm())[field.name]
+      );
+    }
   });
+
   field.addEventListener('input', () => {
-    if (field.hasAttribute('aria-invalid')) showError(field.name, ParkingRules.validate(readForm())[field.name]);
+    if (field.hasAttribute('aria-invalid')) {
+      showError(
+        field.name,
+        ParkingRules.validate(readForm())[field.name]
+      );
+    }
   });
 }
-for (const choice of choices) choice.addEventListener('change', () => showError('spaces'));
+
+for (const choice of choices) {
+  choice.addEventListener('change', () => {
+    showError('spaces');
+  });
+}
+
 byId('clear').addEventListener('click', resetForm);
 byId('again').addEventListener('click', resetForm);
+
 retry.addEventListener('click', checkAvailability);
+
 checkAvailability();
